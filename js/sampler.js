@@ -1,0 +1,37 @@
+/* Fábrica de Beats · sampler: cortar, flipear y pitchear samples */
+/* ---------- sampler: cortar, flipear y pitchear samples ---------- */
+const SBUF=new Map();let SELSL=0;
+function monoOf(buf,maxSec=40){const n=Math.min(buf.length,Math.floor(buf.sampleRate*maxSec)),m=new Float32Array(n),C=buf.numberOfChannels;for(let c=0;c<C;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)m[i]+=d[i]/C}return m}
+function sliceBuf(buf,mode){const sr=buf.sampleRate,x=monoOf(buf,40),D=x.length/sr,eq=N=>{const L=D/N;return Array.from({length:N},(_,k)=>({a:k*L,b:(k+1)*L}))};if(mode!=='auto')return eq(+mode);
+  const hop=512,nf=Math.floor(x.length/hop),e=new Float32Array(nf);for(let f=1;f<nf;f++){let q=0;for(let i=f*hop;i<(f+1)*hop;i++){const d=x[i]-x[i-1];q+=d*d}e[f]=Math.log(1e-7+q)}
+  const nov=Array.from(e,(v,i)=>i>1?Math.max(0,v-e[i-1]):0),srt=[...nov].sort((a,b)=>a-b),th=srt[Math.floor(srt.length*.9)]||0,gap=Math.floor(.14*sr/hop),pk=[];
+  for(let i=2;i<nf-1;i++)if(nov[i]>th&&nov[i]>=nov[i-1]&&nov[i]>=nov[i+1])pk.push([i,nov[i]]);pk.sort((a,b)=>b[1]-a[1]);const sel=[0];for(const [i] of pk){if(sel.every(j=>Math.abs(j-i)>=gap))sel.push(i);if(sel.length>=16)break}
+  const pts=sel.sort((a,b)=>a-b).map(i=>i*hop/sr),sl=pts.map((a,k)=>({a,b:Math.min(k+1<pts.length?pts[k+1]:D,a+4)})).filter(v=>v.b-v.a>.06);return sl.length>=4?sl:eq(8)}
+function pitchAt(x,sr,a,b){const s0=Math.floor((a+.03)*sr),N=Math.min(4096,Math.floor((b-a-.03)*sr));if(N<1200)return 60;const maxL=Math.min(Math.floor(N/2),Math.floor(sr/60)),minL=Math.floor(sr/1000),seg=x.subarray(s0,s0+N),dd=new Float32Array(maxL+1);let cum=0;
+  for(let L=1;L<=maxL;L++){let q=0;for(let i=0;i<N-maxL;i++){const e=seg[i]-seg[i+L];q+=e*e}cum+=q;dd[L]=q*L/(cum||1)}let L0=-1;for(let L=minL;L<=maxL;L++)if(dd[L]<.2){while(L+1<=maxL&&dd[L+1]<dd[L])L++;L0=L;break}if(L0<0)return 60;return Math.round(69+12*Math.log2(sr/L0/440))}
+function keyOfBuf(buf){const sr=buf.sampleRate,x=monoOf(buf,30),W=8192,nw=Math.max(1,Math.min(12,Math.floor(x.length/W))),ch=new Array(12).fill(0);
+  for(let w=0;w<nw;w++){const st=Math.floor((x.length-W)*w/Math.max(1,nw-1));if(st<0)break;for(let m=36;m<=95;m++){const k=2*Math.cos(2*Math.PI*440*2**((m-69)/12)/sr);let s1=0,s2=0;for(let i=0;i<W;i++){const s0=x[st+i]+k*s1-s2;s2=s1;s1=s0}ch[m%12]+=Math.sqrt(Math.max(0,s1*s1+s2*s2-k*s1*s2))}}
+  const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17],cor=(a,b)=>{const ma=a.reduce((p,c)=>p+c,0)/12,mb=b.reduce((p,c)=>p+c,0)/12;let n=0,da=0,db=0;for(let i=0;i<12;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return n/Math.sqrt(da*db+1e-12)};
+  let best={s:-2,k:0,minor:true};for(let k=0;k<12;k++){const rot=P=>P.map((_,i)=>P[mod(i-k,12)]),a=cor(ch,rot(MAJ)),b=cor(ch,rot(MIN));if(a>best.s)best={s:a,k,minor:false};if(b>best.s)best={s:b,k,minor:true}}return best}
+function playChop(G,o,st,c,t,sd){const sp=st.samp,E=sp&&SBUF.get(sp.src);if(!E)return;const sl=sp.slices?.[c.k];if(!sl)return;const semi=c.n!=null?c.n-(sp.roots?.[c.k]??60):(sp.pitch||0)+(c.p||0),rate=Math.pow(2,semi/12);
+  const len=sl.b-sl.a,dur=Math.max(.02,Math.min(len,c.l*sd*rate)),s=G.ctx.createBufferSource();s.buffer=c.r?E.rev:E.buf;s.playbackRate.value=rate;const off=c.r?E.buf.duration-sl.b:sl.a,g=gn(G.ctx,0),v=(c.v||.9)*E.g,end=t+dur/rate;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.setValueAtTime(v,Math.max(t+.005,end-.012));g.gain.linearRampToValueAtTime(0,end);s.connect(g).connect(o);s.start(Math.max(t,G.ctx.currentTime),Math.max(0,off),dur+.01);s.stop(end+.02)}
+function genChops(st,r){const sp=st.samp;st.chops=[];if(!sp?.slices?.length)return;const n=st.steps,N=sp.slices.length,mode=sp.mode||'flip',sd=60/st.bpm/4,rate=Math.pow(2,(sp.pitch||0)/12);
+  const fol=s=>{if(!sp.follow)return 0;let d=mod(harmAt(st,s).r,12);if(d>6)d-=12;return d},nat=k=>Math.max(1,Math.round((sp.slices[k].b-sp.slices[k].a)/rate/sd));
+  if(mode==='flip'||mode==='stutter'){const RH=pick(r,[[0,3,6,8,11,14],[0,4,8,10,12],[0,3,6,10,12],[0,2,6,8,10,14],[0,6,8,14],[0,3,8,11],[0,3,6,8,10,12,14]]),rk=()=>Math.floor(r()*N),ord=RH.map((_,i)=>i?rk():0);
+    const plan=[ord,ord.map((k,i)=>i>=RH.length-2?rk():k),ord,ord.map(k=>r()<.4?rk():k)];
+    for(let b=0;b<st.bars;b++){const o=plan[b%4];RH.forEach((p,i)=>{const s=b*16+p,nx=i+1<RH.length?RH[i+1]:16,k=o[i],l=Math.max(1,Math.min(nx-p,nat(k)));
+      if(mode==='stutter'&&r()<.4&&nx-p>=2){const cnt=Math.min(4,nx-p);for(let j=0;j<cnt;j++)st.chops.push({s:s+j,l:1,k,p:fol(s),r:0,v:j?.72:.92});return}
+      st.chops.push({s,l,k,p:fol(s),r:r()<.08?1:0,v:p%4===0?.95:.82})})}
+    if(mode==='stutter'&&st.bars>1){const e=n;st.chops=st.chops.filter(c=>c.s<e-4);for(let j=0;j<4;j++)st.chops.push({s:e-4+j,l:1,k:0,p:j*2,r:0,v:.7+j*.08})}}
+  else if(mode==='chords'){const k0=Math.floor(r()*Math.min(N,4)),pat=CRH[pick(r,['chop1','chop2','chop3','chop4','keys1'])];for(const h of st.harm)for(let off=0;off<h.l;off+=16)for(const [hs,hl] of pat){if(off+hs>=h.l)continue;let d=mod(h.r,12);if(d>6)d-=12;st.chops.push({s:h.s+off+hs,l:Math.min(hl,h.l-off-hs),k:k0,p:d,r:0,v:.88})}}
+  else{const ks=[...Array(N).keys()].filter(k=>(sp.roots?.[k]??0)>30).sort(()=>r()-.5).slice(0,3),use=ks.length?ks:[0];let mel=st.melody;
+    if(mel.length<st.bars*4){const RH=pick(r,[[0,3,6,8,11,14],[0,3,6,10,12],[0,2,6,8,10,14],[0,3,8,11,14]]),root=sp.roots?.[use[0]]??60;mel=[];let ci=0;for(let b=0;b<st.bars;b++)RH.forEach((p0,i)=>{const s=b*16+p0,pcs=chordPcs(st,harmAt(st,s));let m=root;for(let d=0;d<12;d++){if(pcs.includes(mod(root+d,12))){m=root+d;break}if(pcs.includes(mod(root-d,12))){m=root-d;break}}const tones=[m,m+(mod(pcs[1]-pcs[0],12)||3),m-5];mel.push({s,o:0,l:(i+1<RH.length?RH[i+1]:16)-p0,n:tones[(ci++)%3],v:.85})})}
+    for(const x of mel){const k=use[(Math.floor(x.s/4))%use.length],root=sp.roots?.[k]??60;let m=x.n;while(m-root>7)m-=12;while(root-m>7)m+=12;st.chops.push({s:x.s,o:x.o||0,l:Math.max(.5,Math.min(x.l,4)),k,n:m,r:0,v:x.v||.85})}}
+  st.chops.sort((a,b)=>a.s-b.s)}
+async function makeDemo(kind){const st=newBeat('boombap',kind==='vox'?777:4242,{bars:2,cx:.4,keyAuto:false,key:5,scaleAuto:false,scale:'menor',style:'bb-classic',dark:.5});st.bpm=92;for(const d of DR)st.drums[d]=st.drums[d].map(()=>0);st.bass=[];st.mix.fx={};st.samp=null;st.chops=[];st.master={...MDEF,push:.2};st.fx={...st.fx,lofi:.45,rev:.3,dly:.12,duck:0,dark:.5};
+  if(kind==='vox'){st.chords=[];st.snd.lead='choir';st.lay={};st._mstrat='lyrical';st.ls.melody=3;gen(st,{melody:1})}else{st.snd.chords='soulkeys';st.snd.lead='horns';st.lay={chords:{id:'strings',oct:0,v:.35}}}
+  const w=await render(st,1,null);return await new OfflineAudioContext(2,1,44100).decodeAudioData(w.buffer.slice(0))}
+async function loadSampBuf(src){if(SBUF.has(src))return SBUF.get(src);let buf;if(src==='demo-soul'||src==='demo-vox')buf=await makeDemo(src==='demo-vox'?'vox':'soul');else{const by=await libBytes(+src);if(!by)return null;try{buf=await new OfflineAudioContext(2,1,44100).decodeAudioData(by.slice(0))}catch(e){return null}}
+  const rev=new AudioBuffer({length:buf.length,numberOfChannels:buf.numberOfChannels,sampleRate:buf.sampleRate});let pk=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c),o=rev.getChannelData(c);for(let i=0;i<d.length;i++){o[i]=d[d.length-1-i];if(Math.abs(d[i])>pk)pk=Math.abs(d[i])}}
+  const E={buf,rev,g:.6/(pk||1)};SBUF.set(src,E);return E}
