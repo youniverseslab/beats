@@ -39,6 +39,10 @@ Son scripts normales que comparten las variables, no módulos `import`/`export`:
 - Para no saturar el ordenador, los compresores solo se crean cuando se usan. Si vuelve a «petardear», revisar primero el master (Apretar) y el Soundgoodizer.
 - Estado: **en desarrollo**. Todavía no se muestra en el catálogo del Lab.
 
+## Comprobación automática
+
+En cada subida, GitHub ejecuta `node scripts/comprobar.mjs` (`.github/workflows/comprobar.yml`). Revisa que el JavaScript no tenga errores de sintaxis (también el de dentro de los HTML), que los JSON se puedan leer y que existan los archivos a los que apuntan los HTML, los CSS, el manifest y la lista del service worker. Si algo falla, la subida sale con una ✗ roja y llega un correo. Se puede lanzar a mano antes de subir. Es el mismo script en todas las apps del Lab que lo usan.
+
 ## Para retomarla en otro chat
 
 Lee también el `CONTEXTO.md` del repositorio privado `youniverseslab/projects-datos` (cómo se trabaja en el Lab) y la conversación completa en `historial/beats.txt` de ese mismo repositorio. Al terminar, actualiza la ficha de Fábrica de Beats en PROjects (estado y siguiente paso).
