@@ -46,3 +46,11 @@ En cada subida, GitHub ejecuta `node scripts/comprobar.mjs` (`.github/workflows/
 ## Para retomarla en otro chat
 
 Lee también el `CONTEXTO.md` del repositorio privado `youniverseslab/projects-datos` (cómo se trabaja en el Lab) y la conversación completa en `historial/beats.txt` de ese mismo repositorio. Al terminar, actualiza la ficha de Fábrica de Beats en PROjects (estado y siguiente paso).
+
+## Licencia
+
+Copyright © 2026 YOUNIVERSES. **Todos los derechos reservados.** El código está publicado para que se pueda ver, pero no se puede copiar, modificar ni distribuir sin permiso. El nombre, el logotipo y la marca YOUNIVERSES tampoco se pueden usar sin permiso.
+
+Lo de terceros conserva su propia licencia:
+
+- Tipografías de `fuentes/`: Chakra Petch, Inter (SIL Open Font License 1.1). El texto de cada licencia, con su autor, está en `fuentes/licencias/`.
