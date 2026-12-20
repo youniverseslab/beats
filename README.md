@@ -40,4 +40,4 @@ Son scripts normales que comparten las variables, no módulos `import`/`export`:
 
 ## Para retomarla en otro chat
 
-Lee también el `CONTEXTO.md` del repositorio privado `youniverseslab/projects` (cómo se trabaja en el Lab) y la conversación completa en `historial/beats.txt` de ese mismo repositorio. Al terminar, actualiza la ficha de Fábrica de Beats en PROjects (estado y siguiente paso).
+Lee también el `CONTEXTO.md` del repositorio privado `youniverseslab/projects-datos` (cómo se trabaja en el Lab) y la conversación completa en `historial/beats.txt` de ese mismo repositorio. Al terminar, actualiza la ficha de Fábrica de Beats en PROjects (estado y siguiente paso).
