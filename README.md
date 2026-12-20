@@ -25,6 +25,7 @@ Los samples, favoritos y beats guardados se quedan en el navegador de cada usuar
 
 - `index.html`: solo la estructura de la página y la lista de scripts.
 - `css/estilos.css`: todo el diseño.
+- `css/fuentes.css` y `fuentes/`: las tipografías Chakra Petch e Inter (desde el 20/12/2026; antes venían de Google Fonts). Son los mismos archivos y las mismas declaraciones que servía Google, comprobados byte a byte. Salen de los paquetes `@fontsource` de npm. La app no carga nada de fuera.
 - `js/`: un archivo por función, que se cargan en este orden: `datos` (escalas, instrumentos, géneros y estilos), `utilidades`, `armonia`, `generadores`, `dsp`, `motor` (audio en tiempo real, FX y master), `samples` (librería del usuario), `sampler` (chops), `reproduccion`, `exportar`, `interfaz`, `secciones`, `banco`, `eventos`, `libreria`, `sampler-ui` e `inicio` (arranque).
 
 Son scripts normales que comparten las variables, no módulos `import`/`export`: así sigue abriéndose con doble clic en `index.html`, sin servidor. **El orden importa**: `inicio.js` va siempre el último, porque arranca la app y lanza lo que va por detrás (librería de samples, ajustes al cambiar el tamaño). Un archivo nuevo se añade antes de `inicio.js`.
